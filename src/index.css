@@ -1,0 +1,252 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-serif: "Lora", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-lavender-50: #f8f6fd;
+  --color-lavender-100: #f1ecfb;
+  --color-lavender-200: #e5dcf7;
+  --color-lavender-300: #d1c0f0;
+  --color-lavender-400: #b396e6;
+  --color-lavender-500: #8f6ad9;
+  --color-lavender-600: #764bc7;
+  --color-lavender-700: #6038aa;
+  --color-lavender-800: #4f2f8a;
+  --color-lavender-900: #41276f;
+  --color-plum-950: #110d1b;
+  --color-plum-900: #191327;
+  --color-plum-850: #211a34;
+  --color-plum-800: #2b2242;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background: linear-gradient(135deg, #f8f6fd 0%, #fcfbff 50%, #f1ecfb 100%);
+    color: #1e1633;
+    overflow: hidden;
+  }
+
+  .dark body {
+    background: linear-gradient(135deg, #0f0b19 0%, #151024 55%, #1c1530 100%);
+    color: #f3effc;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Soft lavender glass & elevated card utilities */
+.bookit-surface {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(139, 92, 246, 0.14);
+  box-shadow: 0 8px 30px -12px rgba(76, 29, 149, 0.12);
+}
+
+.dark .bookit-surface {
+  background: rgba(25, 19, 39, 0.86);
+  border-color: rgba(167, 139, 250, 0.16);
+  box-shadow: 0 12px 34px -14px rgba(0, 0, 0, 0.55);
+}
+
+.bookit-card-hover {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bookit-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px -12px rgba(109, 40, 217, 0.18);
+  border-color: rgba(139, 92, 246, 0.34);
+}
+
+.dark .bookit-card-hover:hover {
+  box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.65);
+  border-color: rgba(167, 139, 250, 0.38);
+}
+
+/* Subtle entrance animations */
+@keyframes bookitFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: bookitFadeUp 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.canvas-no-touch {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.canvas-pan-touch {
+  touch-action: pan-x pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Refined lavender-tinted scrollbars */
+.studio-scroll::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.studio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.studio-scroll::-webkit-scrollbar-thumb {
+  background: rgba(124, 58, 237, 0.22);
+  border-radius: 9999px;
+}
+
+.studio-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(124, 58, 237, 0.42);
+}
+
+.dark .studio-scroll::-webkit-scrollbar-thumb {
+  background: rgba(167, 139, 250, 0.24);
+}
+
+.dark .studio-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(167, 139, 250, 0.45);
+}
+
+/* Clean custom range sliders */
+input[type="range"].studio-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 9999px;
+  background: #e5dcf7;
+  outline: none;
+}
+
+.dark input[type="range"].studio-slider {
+  background: #33274f;
+}
+
+input[type="range"].studio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #7c3aed;
+  cursor: pointer;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(109, 40, 217, 0.35);
+}
+
+.dark input[type="range"].studio-slider::-webkit-slider-thumb {
+  border-color: #191327;
+  background: #a78bfa;
+}
+
+input[type="range"].studio-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #7c3aed;
+  cursor: pointer;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(109, 40, 217, 0.35);
+}
+
+/* Custom top study goal bar animations (compositor-only, reduced-motion safe) */
+@keyframes goalBarShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes goalBarWave {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-32px);
+  }
+}
+
+@keyframes goalBarGlow {
+  0%, 100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.goal-anim-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.4) 50%,
+    transparent 100%
+  );
+  animation: goalBarShimmer 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+.goal-anim-wave::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -32px;
+  right: -32px;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.24) 0px,
+    rgba(255, 255, 255, 0.24) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+  animation: goalBarWave 1.6s linear infinite;
+  pointer-events: none;
+}
+
+.goal-anim-glow {
+  animation: goalBarGlow 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goal-anim-shimmer::after,
+  .goal-anim-wave::after,
+  .goal-anim-glow,
+  .animate-fade-up {
+    animation: none !important;
+  }
+}

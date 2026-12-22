@@ -1,0 +1,321 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile and Synced Preferences",
+      "description": "Stores owner-only user profile metadata, keep-signed-in preference, toolbar and Zen settings, and study streak statistics.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "keepSignedIn": {
+          "type": "boolean"
+        },
+        "hiddenTools": {
+          "type": "array",
+          "description": "Toolbar tool IDs hidden by the user (max 30)."
+        },
+        "zenFeatures": {
+          "type": "array",
+          "description": "Enabled Zen dock feature IDs (max 12)."
+        },
+        "studyStats": {
+          "type": "object",
+          "description": "Study streak, daily minutes, daily goal, and session count."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "keepSignedIn", "createdAt", "updatedAt"]
+    },
+    "FolioDocumentRecord": {
+      "title": "Folio Document Metadata",
+      "description": "Metadata for a synced notebook or PDF annotation document owned by a user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "folder": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["notebook", "pdf"]
+        },
+        "pageCount": {
+          "type": "number"
+        },
+        "pageWidth": {
+          "type": "number"
+        },
+        "pageHeight": {
+          "type": "number"
+        },
+        "template": {
+          "type": "string",
+          "enum": ["blank", "ruled", "narrow", "dot", "grid", "cornell", "isometric", "music"]
+        },
+        "paperColor": {
+          "type": "string",
+          "enum": ["white", "cream", "sepia", "midnight"]
+        },
+        "coverColor": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "coverAccent": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "lastPage": {
+          "type": "number"
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 20 short tags."
+        },
+        "favorite": {
+          "type": "boolean"
+        },
+        "scratchpadText": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "clientUpdatedAt": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "title", "kind", "pageCount", "template", "paperColor", "createdAt", "updatedAt"]
+    },
+    "FolioPageRecord": {
+      "title": "Folio Page Annotations",
+      "description": "Stores ink strokes, typed text, study tapes, sticky notes, and stamps for a single page.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "docId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pageNumber": {
+          "type": "number"
+        },
+        "templateOverride": {
+          "type": "string",
+          "enum": ["blank", "ruled", "narrow", "dot", "grid", "cornell", "isometric", "music"]
+        },
+        "colorOverride": {
+          "type": "string",
+          "enum": ["white", "cream", "sepia", "midnight"]
+        },
+        "strokes": {
+          "type": "array",
+          "description": "Bounded array of stroke objects (max 600)."
+        },
+        "texts": {
+          "type": "array",
+          "description": "Bounded array of text box objects (max 200)."
+        },
+        "tapes": {
+          "type": "array",
+          "description": "Bounded array of tape objects (max 150)."
+        },
+        "stickyNotes": {
+          "type": "array",
+          "description": "Bounded array of sticky note objects (max 100)."
+        },
+        "stamps": {
+          "type": "array",
+          "description": "Bounded array of stamp objects (max 100)."
+        },
+        "clientUpdatedAt": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "docId", "pageNumber", "strokes", "texts", "tapes", "createdAt", "updatedAt"]
+    },
+    "BookmarkRecord": {
+      "title": "Document Bookmark",
+      "description": "A page bookmark owned by the user inside a document.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "docId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pageNumber": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "color": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "clientUpdatedAt": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "docId", "pageNumber", "label", "color", "createdAt", "updatedAt"]
+    },
+    "FlashcardRecord": {
+      "title": "Study Flashcard",
+      "description": "A spaced-repetition flashcard owned by the user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "docId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pageNumber": {
+          "type": "number"
+        },
+        "front": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "back": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "intervalDays": {
+          "type": "number"
+        },
+        "ease": {
+          "type": "number"
+        },
+        "dueAt": {
+          "type": "number"
+        },
+        "reviews": {
+          "type": "number"
+        },
+        "clientUpdatedAt": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "docId", "pageNumber", "front", "back", "intervalDays", "ease", "dueAt", "reviews", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile and synced studio preferences/stats."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/FolioDocumentRecord" },
+      "description": "User-owned notebooks and PDF annotation metadata."
+    },
+    "/users/{userId}/documents/{docId}/pages/{pageId}": {
+      "schema": { "$ref": "#/entities/FolioPageRecord" },
+      "description": "Annotations (strokes, text, tapes, sticky notes, stamps) for a specific page."
+    },
+    "/users/{userId}/documents/{docId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/BookmarkRecord" },
+      "description": "Bookmarks tied to a specific document owned by the user."
+    },
+    "/users/{userId}/flashcards/{flashcardId}": {
+      "schema": { "$ref": "#/entities/FlashcardRecord" },
+      "description": "User-owned spaced-repetition flashcards."
+    }
+  }
+}

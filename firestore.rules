@@ -1,0 +1,310 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStringBounded(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalStringBounded(data, key, maxLen) {
+      return !(key in data) || isStringBounded(data[key], 0, maxLen);
+    }
+
+    function isBoundedStringArray(data, key, maxSize) {
+      return !(key in data) || (
+        data[key] is list &&
+        data[key].size() <= maxSize &&
+        (data[key].size() == 0 || data[key][0] is string)
+      );
+    }
+
+    function docExists(userId, docId) {
+      return exists(/databases/$(database)/documents/users/$(userId)/documents/$(docId));
+    }
+
+    function isValidStudyStats(stats) {
+      return stats is map &&
+        stats.keys().hasOnly([
+          'todayDate', 'todayMinutes', 'dailyGoalMinutes',
+          'totalSessions', 'streakDays', 'lastActiveDate', 'pagesEditedToday'
+        ]) &&
+        isOptionalStringBounded(stats, 'todayDate', 16) &&
+        isOptionalStringBounded(stats, 'lastActiveDate', 16) &&
+        (!('todayMinutes' in stats) || (stats.todayMinutes is number && stats.todayMinutes >= 0 && stats.todayMinutes <= 1440)) &&
+        (!('dailyGoalMinutes' in stats) || (stats.dailyGoalMinutes is number && stats.dailyGoalMinutes >= 5 && stats.dailyGoalMinutes <= 720)) &&
+        (!('totalSessions' in stats) || (stats.totalSessions is number && stats.totalSessions >= 0 && stats.totalSessions <= 100000)) &&
+        (!('streakDays' in stats) || (stats.streakDays is number && stats.streakDays >= 0 && stats.streakDays <= 10000)) &&
+        (!('pagesEditedToday' in stats) || (stats.pagesEditedToday is number && stats.pagesEditedToday >= 0 && stats.pagesEditedToday <= 5000));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'keepSignedIn', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'photoURL',
+          'keepSignedIn', 'hiddenTools', 'zenFeatures', 'studyStats',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.keepSignedIn is bool &&
+        isOptionalStringBounded(data, 'displayName', 120) &&
+        isOptionalStringBounded(data, 'email', 254) &&
+        isOptionalStringBounded(data, 'photoURL', 1000) &&
+        isBoundedStringArray(data, 'hiddenTools', 30) &&
+        isBoundedStringArray(data, 'zenFeatures', 12) &&
+        (!('studyStats' in data) || isValidStudyStats(data.studyStats)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDocument(data, userId, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'kind', 'pageCount', 'template', 'paperColor', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'folder', 'kind', 'pageCount',
+          'pageWidth', 'pageHeight', 'template', 'paperColor',
+          'coverColor', 'coverAccent', 'lastPage', 'tags', 'favorite',
+          'scratchpadText', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == docId &&
+        isValidId(data.id) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isStringBounded(data.title, 1, 200) &&
+        isOptionalStringBounded(data, 'folder', 100) &&
+        data.kind in ['notebook', 'pdf'] &&
+        data.pageCount is number && data.pageCount >= 1 && data.pageCount <= 5000 &&
+        (!('pageWidth' in data) || (data.pageWidth is number && data.pageWidth > 0 && data.pageWidth <= 5000)) &&
+        (!('pageHeight' in data) || (data.pageHeight is number && data.pageHeight > 0 && data.pageHeight <= 5000)) &&
+        data.template in ['blank', 'ruled', 'narrow', 'dot', 'grid', 'cornell', 'isometric', 'music'] &&
+        data.paperColor in ['white', 'cream', 'sepia', 'midnight'] &&
+        isOptionalStringBounded(data, 'coverColor', 32) &&
+        isOptionalStringBounded(data, 'coverAccent', 32) &&
+        (!('lastPage' in data) || (data.lastPage is number && data.lastPage >= 1 && data.lastPage <= 5000)) &&
+        isBoundedStringArray(data, 'tags', 20) &&
+        (!('favorite' in data) || data.favorite is bool) &&
+        isOptionalStringBounded(data, 'scratchpadText', 20000) &&
+        (!('clientUpdatedAt' in data) || data.clientUpdatedAt is number) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPage(data, userId, docId) {
+      return data.keys().hasAll(['ownerId', 'docId', 'pageNumber', 'strokes', 'texts', 'tapes', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'ownerId', 'docId', 'pageNumber', 'templateOverride', 'colorOverride',
+          'strokes', 'texts', 'tapes', 'stickyNotes', 'stamps',
+          'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.docId == docId &&
+        isValidId(data.docId) &&
+        data.pageNumber is number && data.pageNumber >= 1 && data.pageNumber <= 5000 &&
+        (!('templateOverride' in data) || data.templateOverride in ['blank', 'ruled', 'narrow', 'dot', 'grid', 'cornell', 'isometric', 'music']) &&
+        (!('colorOverride' in data) || data.colorOverride in ['white', 'cream', 'sepia', 'midnight']) &&
+        data.strokes is list && data.strokes.size() <= 600 && (data.strokes.size() == 0 || data.strokes[0] is map) &&
+        data.texts is list && data.texts.size() <= 200 && (data.texts.size() == 0 || data.texts[0] is map) &&
+        data.tapes is list && data.tapes.size() <= 150 && (data.tapes.size() == 0 || data.tapes[0] is map) &&
+        (!('stickyNotes' in data) || (data.stickyNotes is list && data.stickyNotes.size() <= 100 && (data.stickyNotes.size() == 0 || data.stickyNotes[0] is map))) &&
+        (!('stamps' in data) || (data.stamps is list && data.stamps.size() <= 100 && (data.stamps.size() == 0 || data.stamps[0] is map))) &&
+        (!('clientUpdatedAt' in data) || data.clientUpdatedAt is number) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBookmark(data, userId, docId, bookmarkId) {
+      return data.keys().hasAll(['id', 'ownerId', 'docId', 'pageNumber', 'label', 'color', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'docId', 'pageNumber', 'label', 'note', 'color', 'clientUpdatedAt', 'createdAt', 'updatedAt']) &&
+        data.id == bookmarkId &&
+        isValidId(data.id) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        data.docId == docId &&
+        isValidId(data.docId) &&
+        data.pageNumber is number && data.pageNumber >= 1 && data.pageNumber <= 5000 &&
+        isStringBounded(data.label, 0, 200) &&
+        isOptionalStringBounded(data, 'note', 2000) &&
+        isStringBounded(data.color, 1, 32) &&
+        (!('clientUpdatedAt' in data) || data.clientUpdatedAt is number) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFlashcard(data, userId, flashcardId) {
+      return data.keys().hasAll(['id', 'ownerId', 'docId', 'pageNumber', 'front', 'back', 'intervalDays', 'ease', 'dueAt', 'reviews', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'docId', 'pageNumber', 'front', 'back', 'intervalDays', 'ease', 'dueAt', 'reviews', 'clientUpdatedAt', 'createdAt', 'updatedAt']) &&
+        data.id == flashcardId &&
+        isValidId(data.id) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.docId) &&
+        data.pageNumber is number && data.pageNumber >= 1 && data.pageNumber <= 5000 &&
+        isStringBounded(data.front, 0, 2000) &&
+        isStringBounded(data.back, 0, 4000) &&
+        data.intervalDays is number && data.intervalDays >= 0 && data.intervalDays <= 36500 &&
+        data.ease is number && data.ease >= 1 && data.ease <= 10 &&
+        data.dueAt is number &&
+        data.reviews is number && data.reviews >= 0 && data.reviews <= 100000 &&
+        (!('clientUpdatedAt' in data) || data.clientUpdatedAt is number) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) &&
+        isVerifiedOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) &&
+        isVerifiedOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'photoURL',
+          'keepSignedIn', 'hiddenTools', 'zenFeatures', 'studyStats', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+
+      // Documents (Notebooks & PDFs)
+      match /documents/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(docId) &&
+          isVerifiedOwner(userId) &&
+          isValidDocument(incoming(), userId, docId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(docId) &&
+          isVerifiedOwner(userId) &&
+          isValidDocument(incoming(), userId, docId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'folder', 'pageCount', 'pageWidth', 'pageHeight',
+            'template', 'paperColor', 'coverColor', 'coverAccent',
+            'lastPage', 'tags', 'favorite', 'scratchpadText',
+            'clientUpdatedAt', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(docId) && isVerifiedOwner(userId);
+
+        // Pages subcollection (Master Gate checks parent doc exists)
+        match /pages/{pageId} {
+          allow get: if isValidId(userId) && isValidId(docId) && isValidId(pageId) && isOwner(userId);
+          allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid && resource.data.docId == docId;
+          allow create: if isValidId(userId) && isValidId(docId) && isValidId(pageId) &&
+            isVerifiedOwner(userId) &&
+            isValidPage(incoming(), userId, docId) &&
+            incoming().createdAt == request.time &&
+            incoming().updatedAt == request.time &&
+            docExists(userId, docId);
+          allow update: if isValidId(userId) && isValidId(docId) && isValidId(pageId) &&
+            isVerifiedOwner(userId) &&
+            isValidPage(incoming(), userId, docId) &&
+            incoming().ownerId == existing().ownerId &&
+            incoming().docId == existing().docId &&
+            incoming().pageNumber == existing().pageNumber &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'templateOverride', 'colorOverride',
+              'strokes', 'texts', 'tapes', 'stickyNotes', 'stamps',
+              'clientUpdatedAt', 'updatedAt'
+            ]) &&
+            docExists(userId, docId);
+          allow delete: if isValidId(userId) && isValidId(docId) && isValidId(pageId) && isVerifiedOwner(userId);
+        }
+
+        // Bookmarks subcollection (Master Gate checks parent doc exists)
+        match /bookmarks/{bookmarkId} {
+          allow get: if isValidId(userId) && isValidId(docId) && isValidId(bookmarkId) && isOwner(userId);
+          allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid && resource.data.docId == docId;
+          allow create: if isValidId(userId) && isValidId(docId) && isValidId(bookmarkId) &&
+            isVerifiedOwner(userId) &&
+            isValidBookmark(incoming(), userId, docId, bookmarkId) &&
+            incoming().createdAt == request.time &&
+            incoming().updatedAt == request.time &&
+            docExists(userId, docId);
+          allow update: if isValidId(userId) && isValidId(docId) && isValidId(bookmarkId) &&
+            isVerifiedOwner(userId) &&
+            isValidBookmark(incoming(), userId, docId, bookmarkId) &&
+            incoming().id == existing().id &&
+            incoming().ownerId == existing().ownerId &&
+            incoming().docId == existing().docId &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'pageNumber', 'label', 'note', 'color', 'clientUpdatedAt', 'updatedAt'
+            ]) &&
+            docExists(userId, docId);
+          allow delete: if isValidId(userId) && isValidId(docId) && isValidId(bookmarkId) && isVerifiedOwner(userId);
+        }
+      }
+
+      // Flashcards subcollection
+      match /flashcards/{flashcardId} {
+        allow get: if isValidId(userId) && isValidId(flashcardId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(flashcardId) &&
+          isVerifiedOwner(userId) &&
+          isValidFlashcard(incoming(), userId, flashcardId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(flashcardId) &&
+          isVerifiedOwner(userId) &&
+          isValidFlashcard(incoming(), userId, flashcardId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'pageNumber', 'front', 'back', 'intervalDays', 'ease',
+            'dueAt', 'reviews', 'clientUpdatedAt', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(flashcardId) && isVerifiedOwner(userId);
+      }
+    }
+  }
+}

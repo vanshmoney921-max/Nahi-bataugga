@@ -1,0 +1,6 @@
+{
+  "name": "Bookit",
+  "description": "Zero-lag student note-taking studio for unlimited notebooks and 1,000-page PDFs, with customizable laser pointer, stylus-only palm rejection, Bluetooth pen support, and active study tools.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
